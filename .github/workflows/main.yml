@@ -1,3 +1,4 @@
+
 name: CI/CD Pipeline
 
 on:
@@ -60,14 +61,30 @@ jobs:
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
+
     permissions:
       id-token: write
       contents: read
 
     steps:
-      - name: Checkout code
+      - name: Checkout Code
         uses: actions/checkout@v4
 
+      # DEBUG OIDC CLAIMS
+      - name: Debug OIDC claims
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const token = await core.getIDToken('sts.amazonaws.com');
+
+            const payload = JSON.parse(
+              Buffer.from(token.split('.')[1], 'base64url').toString()
+            );
+
+            core.info(`OIDC Subject: ${payload.sub}`);
+            core.info(`OIDC Audience: ${payload.aud}`);
+
+      # AWS OIDC AUTHENTICATION
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -79,6 +96,7 @@ jobs:
       - name: Verify AWS connection
         run: aws sts get-caller-identity
 
+      # TERRAFORM
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
 
@@ -87,17 +105,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ansible
 
+      # SSH CONFIGURATION
       - name: Setup SSH Agent
         uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.AWS_SSH_KEY }}
 
+      # CREATE AWS INFRASTRUCTURE
       - name: Terraform apply
         working-directory: ./terraform
         run: |
-          terraform init
-          terraform apply -auto-approve
+          terraform init -input=false
+          terraform apply -auto-approve -input=false
 
+      # DYNAMIC INVENTORY
       - name: Create dynamic inventory
         working-directory: ./terraform
         run: |
@@ -107,9 +128,14 @@ jobs:
           echo "$SERVER_IP ansible_user=ubuntu ansible_ssh_common_args='-o StrictHostKeyChecking=no'" >> ../ansible/inventory
           echo "Inventory created with ip $SERVER_IP"
 
+      # WAIT FOR SSH
       - name: Wait for SSH to wake up
-        run: until ssh -o StrictHostKeyChecking=no ubuntu@$SERVER_IP 'echo ready'; do sleep 10; done
+        run: |
+          until ssh -o StrictHostKeyChecking=no ubuntu@$SERVER_IP 'echo ready'; do
+            sleep 10
+          done
 
+      # ANSIBLE DEPLOYMENT
       - name: Run Ansible Playbook
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
