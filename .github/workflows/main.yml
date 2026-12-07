@@ -5,6 +5,9 @@ on:
     branches:
       - main
       - 'feature/**'
+permissions:
+  id-token: write
+  contents: read
 
 jobs:
   # --- JOB 1: TEST ---
