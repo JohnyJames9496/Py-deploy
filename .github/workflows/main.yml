@@ -140,4 +140,5 @@ jobs:
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
         run: |
-          ansible-playbook -i ansible/inventory ansible/playbook.yml
+          ansible-playbook -i ansible/inventory ansible/playbook.yml \
+            --extra-vars "db_url=${{ secrets.DB_URL }}"
