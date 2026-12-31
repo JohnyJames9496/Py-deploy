@@ -19,6 +19,19 @@
       copy:
         src: ../docker-compose.yml
         dest: /home/ubuntu/docker-compose.yml
+    - name: Write .env file for docker compose
+      copy:
+       dest: /home/ubuntu/app/.env   # adjust to wherever docker-compose.yml actually lives
+       content: |
+         DB_URL={{ db_url }}
+       mode: '0600'
+
+    - name: Pull and restart containers
+     shell: |
+      cd /home/ubuntu/app
+      docker compose pull
+      docker compose up -d
+
 
     - name: Tear down existing containers
       command: docker-compose down
