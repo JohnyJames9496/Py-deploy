@@ -22,8 +22,12 @@ provider "aws" {
 
 resource "aws_instance" "app_server" {
   ami           = "ami-0f58b397bc5c1f2e8"
-  instance_type = "t2.micro"
+  instance_type = "t2.small"
   key_name      = "my-devops-key"
+  root_block_device {
+    volume_size = 12     
+    volume_type = "gp3"
+  }
 
   vpc_security_group_ids = [aws_security_group.web_sg.id]
 
