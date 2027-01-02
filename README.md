@@ -5,7 +5,7 @@ A small Flask application deployed to AWS EC2 using Terraform (infrastructure), 
 This repository is used as a hands-on DevOps learning reference: provisioning cloud infrastructure, automating deployment, and setting up observability end to end.
 
 ## Architecture
-![Architecture diagram](assets/architecture.png)
+![Architecture diagram](assets/py_deploy_architecture.png)
 
 The application itself talks to an external managed Postgres database (Supabase) rather than a local DB container. Alertmanager runs internally on the instance and is not exposed through the Security Group — it only talks to Slack outbound.
 
