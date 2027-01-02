@@ -98,6 +98,11 @@
               access: proxy
               url: http://prometheus:9090
               isDefault: true
+    - name: Create Grafana provisioning directory
+      file:
+        path: /home/ubuntu/provisioning/dashboards
+        state: directory
+        mode: '0755'
     - name: Copy Grafana Dashboard Provider Config
       copy:
         src: provisioning/dashboards/dashboard.yml
