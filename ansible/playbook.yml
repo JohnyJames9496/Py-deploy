@@ -20,13 +20,6 @@
         src: ../docker-compose.yml
         dest: /home/ubuntu/docker-compose.yml
 
-    - name: Write .env file for docker compose
-      copy:
-        dest: /home/ubuntu/.env
-        content: |
-          DB_URL={{ db_url }}
-        mode: '0600'
-
     - name: Tear down existing containers
       command: docker-compose down
       args:
@@ -41,12 +34,7 @@
       community.docker.docker_network:
         name: app_network
 
-    - name: Pull latest image
-      command: docker-compose pull
-      args:
-        chdir: /home/ubuntu
-
-    - name: Start App
+    - name: Start App and DB
       command: docker-compose up -d
       args:
         chdir: /home/ubuntu
@@ -110,7 +98,14 @@
               access: proxy
               url: http://prometheus:9090
               isDefault: true
-
+    - name: Copy Grafana Dashboard Provider Config
+      copy:
+        src: provisioning/dashboards/dashboard.yml
+        dest: /home/ubuntu/provisioning/dashboards/dashboard.yml
+    - name: Copy Grafana Dashboard JSON
+      copy:
+        src: provisioning/dashboards/app-dashboard.json
+        dest: /home/ubuntu/provisioning/dashboards/app-dashboard.json
     - name: Run Grafana Container
       community.docker.docker_container:
         name: grafana
@@ -123,3 +118,4 @@
           - name: app_network
         volumes:
           - /home/ubuntu/datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml
+          - /home/ubuntu/provisioning/dashboards:/etc/grafana/provisioning/dashboards
